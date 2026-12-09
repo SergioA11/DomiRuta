@@ -91,4 +91,23 @@ class ListaEnlazada(Generic[T]):
                 anterior._siguiente = nuevo_nodo
                 self._tamano += 1
 
+    def eliminar(self, dato: T) -> bool:
+            """Elimina la primera aparición del dato; retorna False si no existe."""
+            actual = self._cabeza 
+            anterior = None 
+            while actual is not None:
+                if actual._dato == dato:
+                    if anterior is None:
+                        self._cabeza = actual._siguiente
+                    else:
+                        anterior._siguiente = actual._siguiente
+                    if actual is self._cola:
+                        self._cola = anterior
+                    self._tamano -= 1
+                    return True
+                anterior = actual
+                actual = actual._siguiente
+            return False
+
+
 
