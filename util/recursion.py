@@ -2,6 +2,7 @@ from typing import Any, Optional
 from estructuras.nodo import Nodo
 
 def sumar_valores(nodo: Optional[Nodo[Any]]) -> float:
+    # Recursión lineal: después de la llamada aún falta sumar.
     """Suma el valor de todos los pedidos desde este nodo en adelante."""
     # Caso base: nodo vacío, la suma es 0. 
     if nodo is None:
@@ -12,6 +13,7 @@ def sumar_valores(nodo: Optional[Nodo[Any]]) -> float:
 
 
 def contar_urgentes(nodo: Optional[Nodo[Any]]) -> int:
+    # Recursión lineal: después de la llamada aún falta sumar.
     """Cuenta los pedidos urgentes desde este nodo en adelante."""
     # Caso base: nodo vacío, no hay urgentes.
     if nodo is None:
@@ -22,6 +24,7 @@ def contar_urgentes(nodo: Optional[Nodo[Any]]) -> int:
     return contar_urgentes(nodo._siguiente)
 
 def buscar_recursivo(nodo: Optional[Nodo[Any]],dato: Any) -> bool:
+    # Recursión de cola: la llamada es lo último que se hace.
     """Indica si el dato está en la lista desde este nodo en adelante."""
     # Caso base 1: llegamos al final sin encontrarlo.
     if nodo is None:
@@ -33,6 +36,7 @@ def buscar_recursivo(nodo: Optional[Nodo[Any]],dato: Any) -> bool:
     return buscar_recursivo(nodo._siguiente, dato)
 
 def invertir_lista(nodo: Optional[Nodo[Any]]) -> Optional[Nodo[Any]]:
+    # Recursión lineal: después de la llamada aún se reenlazan nodos
     """Invierte la lista y retorna la nueva cabeza."""
     # Caso base: lista vacía o un solo nodo, ya está invertida.
     if nodo is None or nodo._siguiente is None:
