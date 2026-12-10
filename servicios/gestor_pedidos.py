@@ -16,11 +16,9 @@ class GestorPedidos:
         self._operaciones: Pila[Operacion] = Pila()
         self._siguiente_id: int = 1
 
-    def crear_pedido(self, cliente: Cliente, descripcion: str, valor: float,
-                     barrio_destino: str, urgente: bool) -> Pedido:
+    def crear_pedido(self, cliente: Cliente, descripcion: str, valor: float, barrio_destino: str, urgente: bool) -> Pedido:
         """Crea un pedido, lo agrega al historial del cliente y a la cola de espera."""
-        pedido = Pedido(self._siguiente_id, cliente._codigo, descripcion,
-                        valor, barrio_destino, urgente)
+        pedido = Pedido(self._siguiente_id, cliente._codigo, descripcion, valor, barrio_destino, urgente)
         self._siguiente_id += 1
         cliente.agregar_pedido(pedido)
         self._pedidos.insertar_final(pedido)
