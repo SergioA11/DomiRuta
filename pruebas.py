@@ -1,8 +1,14 @@
+from estructuras.cola import Cola
+from estructuras.cola_prioridad import ColaPrioridad
 from estructuras.lista_enlazada import ListaEnlazada
+from estructuras.pila import Pila
 from modelo.cliente import Cliente
 from modelo.operacion import Operacion
-from modelo.pedido import Pedido
+from modelo.pedido import EstadoPedido, Pedido
+from servicios.gestor_pedidos import GestorPedidos
 from util.recursion import (buscar_recursivo, contar_urgentes, invertir_lista, sumar_valores)
+from estructuras.tabla_hash import TablaHash
+
 
 
 def prueba_insertar_inicio_y_final() -> None:
@@ -115,6 +121,140 @@ def prueba_recursion() -> None:
     assert numeros._cola._dato == 1
 
 
+def prueba_pila() -> None:
+    """Verifica el orden LIFO y el error al desapilar una pila vacía."""
+    pila = Pila()
+    assert pila.esta_vacia()
+    pila.apilar(1)
+    pila.apilar(2)
+    pila.apilar(3)
+    assert len(pila) == 3
+    assert pila.cima() == 3
+    assert pila.desapilar() == 3
+    assert pila.desapilar() == 2
+    assert pila.desapilar() == 1
+    assert pila.esta_vacia()
+    try:
+        pila.desapilar()
+        assert False, "Debió lanzar IndexError"
+    except IndexError:
+        pass
+
+
+def prueba_cola() -> None:
+    """Verifica el orden FIFO y los casos borde."""
+    cola = Cola()
+    assert cola.esta_vacia()
+    cola.encolar(1)
+    cola.encolar(2)
+    cola.encolar(3)
+    assert len(cola) == 3
+    assert cola.frente() == 1
+    assert cola.desencolar() == 1
+    assert cola.desencolar() == 2
+    assert cola.desencolar() == 3
+    assert cola.esta_vacia()
+    cola.encolar(7)                  # la cola sigue sirviendo tras vaciarse
+    assert cola.frente() == 7
+    cola.desencolar()
+    try:
+        cola.desencolar()
+        assert False, "Debió lanzar IndexError"
+    except IndexError:
+        pass
+
+
+def prueba_cola_prioridad() -> None:
+    """Caso 4: A normal, B urgente, C normal, D urgente: sale B, D, A, C."""
+    cola = ColaPrioridad()
+    cola.encolar("A")
+    cola.encolar("B", True)
+    cola.encolar("C")
+    cola.encolar("D", True)
+    assert len(cola) == 4
+    assert cola.desencolar() == "B"
+    assert cola.desencolar() == "D"
+    assert cola.desencolar() == "A"
+    assert cola.desencolar() == "C"
+    assert cola.esta_vacia()
+
+
+def prueba_gestor_pedidos() -> None:
+    """Verifica crear, asignar por prioridad y cancelar."""
+    gestor = GestorPedidos()
+    cliente = Cliente(1, "Ana", "300", "Chipre")
+    p1 = gestor.crear_pedido(cliente, "Pizza", 25000.0, "Chipre", False)
+    p2 = gestor.crear_pedido(cliente, "Sushi", 40000.0, "Palogrande", True)
+    p3 = gestor.crear_pedido(cliente, "Pollo", 15000.0, "Chipre", False)
+    assert len(cliente._historial) == 3
+    assert gestor.asignar_siguiente() is p2            # el urgente primero
+    assert p2._estado == EstadoPedido.ASIGNADO
+    assert gestor.cancelar_pedido(p1._id) is True
+    assert p1._estado == EstadoPedido.CANCELADO
+    assert gestor.asignar_siguiente() is p3            # salta el cancelado
+    assert gestor.asignar_siguiente() is None          # ya no hay más
+    assert gestor.cancelar_pedido(999) is False        # no existe
+
+def prueba_cola_eliminar() -> None:
+    """Verifica que eliminar quite el dato sin alterar el orden."""
+    cola = Cola()
+    cola.encolar(1)
+    cola.encolar(2)
+    cola.encolar(3)
+    assert cola.eliminar(2) is True
+    assert cola.eliminar(9) is False
+    assert len(cola) == 2
+    assert cola.desencolar() == 1
+    assert cola.desencolar() == 3
+
+
+def prueba_deshacer() -> None:
+    """Caso 3: crear, cancelar y deshacer: el pedido vuelve a EN_ESPERA."""
+    gestor = GestorPedidos()
+    cliente = Cliente(1, "Ana", "300", "Chipre")
+    pedido = gestor.crear_pedido(cliente, "Pizza", 25000.0, "Chipre", False)
+    assert gestor.cancelar_pedido(pedido._id) is True
+    assert pedido._estado == EstadoPedido.CANCELADO
+    assert gestor.deshacer()._tipo == "CANCELAR_PEDIDO"
+    assert pedido._estado == EstadoPedido.EN_ESPERA
+    assert gestor.asignar_siguiente() is pedido        # volvió a la cola
+    assert gestor.deshacer()._tipo == "ASIGNAR_PEDIDO"
+    assert pedido._estado == EstadoPedido.EN_ESPERA
+    assert gestor.deshacer()._tipo == "CREAR_PEDIDO"
+    assert pedido._estado == EstadoPedido.CANCELADO
+    assert gestor.asignar_siguiente() is None
+    assert gestor.deshacer() is None                   # pila vacía
+
+def prueba_tabla_hash_colisiones() -> None:
+    """Caso 5: 3, 14 y 25 (capacidad 11) quedan en la posición 3 y se encuentran."""
+    tabla = TablaHash()
+    tabla.insertar(3, "a")
+    tabla.insertar(14, "b")
+    tabla.insertar(25, "c")
+    assert tabla._indice(3) == 3
+    assert tabla._indice(14) == 3
+    assert tabla._indice(25) == 3
+    assert len(tabla._tabla[3]) == 3
+    assert tabla.buscar(3) == "a"
+    assert tabla.buscar(14) == "b"
+    assert tabla.buscar(25) == "c"
+    assert tabla.buscar(99) is None
+
+
+def prueba_tabla_hash_redimensiona() -> None:
+    """Caso 6: 12 elementos en capacidad 11 redimensionan y conservan los datos."""
+    tabla = TablaHash()
+    for n in range(12):
+        tabla.insertar(n, n * 10)
+    assert tabla._capacidad == 23
+    assert len(tabla) == 12
+    for n in range(12):
+        assert tabla.buscar(n) == n * 10
+    assert tabla.eliminar(5) is True
+    assert tabla.eliminar(5) is False
+    assert tabla.buscar(5) is None
+    assert len(tabla) == 11
+
 if __name__ == "__main__":
     prueba_insertar_inicio_y_final()
     prueba_buscar_y_str()
@@ -123,4 +263,12 @@ if __name__ == "__main__":
     prueba_modelo()
     prueba_operacion()
     prueba_recursion()
+    prueba_pila()
+    prueba_cola()
+    prueba_cola_prioridad()
+    prueba_gestor_pedidos()
+    prueba_cola_eliminar()
+    prueba_deshacer()
+    prueba_tabla_hash_colisiones()
+    prueba_tabla_hash_redimensiona()
     print("Todas las pruebas pasaron")
