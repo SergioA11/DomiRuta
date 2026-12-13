@@ -1,5 +1,8 @@
 from typing import Generic, Optional, TypeVar
 
+from estructuras.cola import Cola
+from estructuras.lista_enlazada import ListaEnlazada
+
 T = TypeVar("T")
 
 
@@ -47,6 +50,36 @@ class ArbolBST(Generic[T]):
             nodo._derecho = self._insertar(nodo._derecho, dato)
         # Si ninguno es menor, el dato ya existe y no se hace nada.
         return nodo
+
+    def buscar(self, dato: T) -> T | None:
+        """Retorna el dato almacenado que coincide con el buscado, o None."""
+        actual = self._raiz
+        while actual is not None:
+            if dato < actual._dato:
+                actual = actual._izquierdo
+            elif actual._dato < dato:
+                actual = actual._derecho
+            else:
+                return actual._dato
+        return None
+
+    def minimo(self) -> T:
+        """Retorna el dato menor; lanza IndexError si el árbol está vacío."""
+        if self._raiz is None:
+            raise IndexError("Árbol vacío")
+        actual = self._raiz
+        while actual._izquierdo is not None:
+            actual = actual._izquierdo
+        return actual._dato
+
+    def maximo(self) -> T:
+        """Retorna el dato mayor; lanza IndexError si el árbol está vacío."""
+        if self._raiz is None:
+            raise IndexError("Árbol vacío")
+        actual = self._raiz
+        while actual._derecho is not None:
+            actual = actual._derecho
+        return actual._dato
 
     def eliminar(self, dato: T) -> bool:
         """Elimina un dato; retorna False si no existía."""
@@ -118,32 +151,83 @@ class ArbolBST(Generic[T]):
             return 1
         return self._contar_hojas(nodo._izquierdo) + self._contar_hojas(nodo._derecho)
 
-    def buscar(self, dato: T) -> T | None:
-        """Retorna el dato almacenado que coincide con el buscado, o None."""
-        actual = self._raiz
-        while actual is not None:
-            if dato < actual._dato:
-                actual = actual._izquierdo
-            elif actual._dato < dato:
-                actual = actual._derecho
-            else:
-                return actual._dato
-        return None
+    def preorden(self) -> ListaEnlazada[T]:
+        """Recorre raíz, izquierda, derecha y retorna los datos en una lista."""
+        resultado: ListaEnlazada[T] = ListaEnlazada()
+        self._preorden(self._raiz, resultado)
+        return resultado
 
-    def minimo(self) -> T:
-        """Retorna el dato menor; lanza IndexError si el árbol está vacío."""
-        if self._raiz is None:
-            raise IndexError("Árbol vacío")
-        actual = self._raiz
-        while actual._izquierdo is not None:
-            actual = actual._izquierdo
-        return actual._dato
+    def _preorden(self, nodo: Optional[NodoArbol[T]], resultado: ListaEnlazada[T]) -> None:
+        """Agrega a resultado el subárbol de nodo en preorden."""
+        # Caso base: subárbol vacío, no hay nada que recorrer.
+        if nodo is None:
+            return
+        resultado.insertar_final(nodo._dato)
+        self._preorden(nodo._izquierdo, resultado)
+        self._preorden(nodo._derecho, resultado)
 
-    def maximo(self) -> T:
-        """Retorna el dato mayor; lanza IndexError si el árbol está vacío."""
+    def inorden(self) -> ListaEnlazada[T]:
+        """Recorre izquierda, raíz, derecha: los datos salen ordenados."""
+        resultado: ListaEnlazada[T] = ListaEnlazada()
+        self._inorden(self._raiz, resultado)
+        return resultado
+
+    def _inorden(self, nodo: Optional[NodoArbol[T]], resultado: ListaEnlazada[T]) -> None:
+        """Agrega a resultado el subárbol de nodo en inorden."""
+        if nodo is None:
+            return
+        self._inorden(nodo._izquierdo, resultado)
+        resultado.insertar_final(nodo._dato)
+        self._inorden(nodo._derecho, resultado)
+
+    def postorden(self) -> ListaEnlazada[T]:
+        """Recorre izquierda, derecha, raíz y retorna los datos en una lista."""
+        resultado: ListaEnlazada[T] = ListaEnlazada()
+        self._postorden(self._raiz, resultado)
+        return resultado
+
+    def _postorden(self, nodo: Optional[NodoArbol[T]], resultado: ListaEnlazada[T]) -> None:
+        """Agrega a resultado el subárbol de nodo en postorden."""
+        if nodo is None:
+            return
+        self._postorden(nodo._izquierdo, resultado)
+        self._postorden(nodo._derecho, resultado)
+        resultado.insertar_final(nodo._dato)
+
+    def por_niveles(self) -> ListaEnlazada[T]:
+        """Recorre por niveles (anchura) usando una Cola y retorna los datos."""
+        resultado: ListaEnlazada[T] = ListaEnlazada()
         if self._raiz is None:
-            raise IndexError("Árbol vacío")
-        actual = self._raiz
-        while actual._derecho is not None:
-            actual = actual._derecho
-        return actual._dato
+            return resultado
+        pendientes: Cola[NodoArbol[T]] = Cola()
+        pendientes.encolar(self._raiz)
+        while not pendientes.esta_vacia():
+            nodo = pendientes.desencolar()
+            resultado.insertar_final(nodo._dato)
+            if nodo._izquierdo is not None:
+                pendientes.encolar(nodo._izquierdo)
+            if nodo._derecho is not None:
+                pendientes.encolar(nodo._derecho)
+        return resultado
+
+    def en_rango(self, desde: T, hasta: T) -> ListaEnlazada[T]:
+        """Retorna, en orden, los datos entre desde y hasta (inclusive)."""
+        resultado: ListaEnlazada[T] = ListaEnlazada()
+        self._en_rango(self._raiz, desde, hasta, resultado)
+        return resultado
+
+    def _en_rango(self, nodo: Optional[NodoArbol[T]], desde: T, hasta: T,
+                  resultado: ListaEnlazada[T]) -> None:
+        """Inorden podado: solo baja por las ramas que pueden tener datos del rango."""
+        # Caso base: subárbol vacío.
+        if nodo is None:
+            return
+        # Si nodo >= desde, a la izquierda aún puede haber datos del rango.
+        if not nodo._dato < desde:
+            self._en_rango(nodo._izquierdo, desde, hasta, resultado)
+        # El nodo se agrega solo si desde <= nodo <= hasta.
+        if not nodo._dato < desde and not hasta < nodo._dato:
+            resultado.insertar_final(nodo._dato)
+        # Si nodo <= hasta, a la derecha aún puede haber datos del rango.
+        if not hasta < nodo._dato:
+            self._en_rango(nodo._derecho, desde, hasta, resultado)
