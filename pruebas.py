@@ -305,6 +305,63 @@ def prueba_arbol_un_nodo_y_texto() -> None:
     assert arbol.maximo() == "x"
     assert arbol.buscar("x") == "x"
 
+
+def prueba_arbol_altura_y_conteos() -> None:
+    """Verifica altura, contar_nodos y contar_hojas en varios árboles."""
+    vacio = ArbolBST()
+    assert vacio.altura() == 0
+    assert vacio.contar_nodos() == 0
+    assert vacio.contar_hojas() == 0
+    uno = ArbolBST()
+    uno.insertar(5)
+    assert uno.altura() == 1
+    assert uno.contar_nodos() == 1
+    assert uno.contar_hojas() == 1
+    arbol = ArbolBST()
+    for n in (50, 30, 70, 20, 40, 60, 80):
+        arbol.insertar(n)
+    assert arbol.altura() == 3
+    assert arbol.contar_nodos() == 7
+    assert arbol.contar_hojas() == 4
+    cadena = ArbolBST()                  # árbol degenerado: 1, 2, 3, 4, 5
+    for n in range(1, 6):
+        cadena.insertar(n)
+    assert cadena.altura() == 5
+    assert cadena.contar_hojas() == 1
+
+
+def prueba_arbol_eliminar() -> None:
+    """Verifica los tres casos de eliminar (hoja, un hijo, dos hijos)."""
+    arbol = ArbolBST()
+    assert arbol.eliminar(1) is False                  # árbol vacío
+    for n in (50, 30, 70, 20, 40, 60, 80):
+        arbol.insertar(n)
+    assert arbol.eliminar(99) is False                 # no existe
+    assert arbol.eliminar(20) is True                  # hoja
+    assert arbol._raiz._izquierdo._izquierdo is None
+    assert len(arbol) == 6
+    assert arbol.eliminar(30) is True                  # un hijo (queda 40)
+    assert arbol._raiz._izquierdo._dato == 40
+    assert len(arbol) == 5
+
+    arbol = ArbolBST()
+    for n in (50, 30, 70, 20, 40, 60, 80):
+        arbol.insertar(n)
+    assert arbol.eliminar(50) is True                  # dos hijos: la raíz
+    assert arbol._raiz._dato == 60                     # el sucesor sube
+    assert arbol._raiz._derecho._dato == 70
+    assert arbol._raiz._derecho._izquierdo is None
+    assert arbol._raiz._izquierdo._dato == 30
+    assert len(arbol) == 6
+    assert arbol.buscar(50) is None
+    assert arbol.minimo() == 20
+    assert arbol.maximo() == 80
+    for n in (70, 60, 30, 20, 40, 80):                 # se vacía por completo
+        assert arbol.eliminar(n) is True
+    assert arbol.esta_vacio()
+    assert arbol.altura() == 0
+
+
 if __name__ == "__main__":
     prueba_insertar_inicio_y_final()
     prueba_buscar_y_str()
@@ -323,4 +380,6 @@ if __name__ == "__main__":
     prueba_tabla_hash_redimensiona()
     prueba_arbol_basico()
     prueba_arbol_un_nodo_y_texto()
+    prueba_arbol_altura_y_conteos()
+    prueba_arbol_eliminar()
     print("Todas las pruebas pasaron")
