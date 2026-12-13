@@ -8,6 +8,7 @@ from modelo.pedido import EstadoPedido, Pedido
 from servicios.gestor_pedidos import GestorPedidos
 from util.recursion import (buscar_recursivo, contar_urgentes, invertir_lista, sumar_valores)
 from estructuras.tabla_hash import TablaHash
+from estructuras.arbol_bst import ArbolBST
 
 
 
@@ -255,6 +256,55 @@ def prueba_tabla_hash_redimensiona() -> None:
     assert tabla.buscar(5) is None
     assert len(tabla) == 11
 
+def prueba_arbol_basico() -> None:
+    """Verifica insertar, buscar, mínimo y máximo."""
+    arbol = ArbolBST()
+    assert arbol.esta_vacio()
+    assert len(arbol) == 0
+    assert arbol.buscar(5) is None
+    try:
+        arbol.minimo()
+        assert False, "Debió lanzar IndexError"
+    except IndexError:
+        pass
+    try:
+        arbol.maximo()
+        assert False, "Debió lanzar IndexError"
+    except IndexError:
+        pass
+    assert arbol.insertar(50) is True
+    arbol.insertar(30)
+    arbol.insertar(70)
+    arbol.insertar(20)
+    arbol.insertar(40)
+    arbol.insertar(60)
+    arbol.insertar(80)
+    assert len(arbol) == 7
+    assert not arbol.esta_vacio()
+    assert arbol.insertar(50) is False              # duplicado
+    assert arbol.insertar(20) is False
+    assert len(arbol) == 7
+    assert arbol.minimo() == 20
+    assert arbol.maximo() == 80
+    assert arbol.buscar(60) == 60
+    assert arbol.buscar(20) == 20
+    assert arbol.buscar(99) is None
+    assert arbol._raiz._dato == 50
+    assert arbol._raiz._izquierdo._dato == 30
+    assert arbol._raiz._derecho._dato == 70
+
+
+def prueba_arbol_un_nodo_y_texto() -> None:
+    """Verifica un árbol de un solo nodo y que funcione con textos."""
+    arbol = ArbolBST()
+    arbol.insertar("m")
+    assert arbol.minimo() == "m" and arbol.maximo() == "m"
+    arbol.insertar("c")
+    arbol.insertar("x")
+    assert arbol.minimo() == "c"
+    assert arbol.maximo() == "x"
+    assert arbol.buscar("x") == "x"
+
 if __name__ == "__main__":
     prueba_insertar_inicio_y_final()
     prueba_buscar_y_str()
@@ -271,4 +321,6 @@ if __name__ == "__main__":
     prueba_deshacer()
     prueba_tabla_hash_colisiones()
     prueba_tabla_hash_redimensiona()
+    prueba_arbol_basico()
+    prueba_arbol_un_nodo_y_texto()
     print("Todas las pruebas pasaron")
