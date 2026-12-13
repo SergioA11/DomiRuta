@@ -56,6 +56,7 @@ class ArbolBST(Generic[T]):
 
     def _eliminar(self, nodo: Optional[NodoArbol[T]], dato: T) -> Optional[NodoArbol[T]]:
         """Elimina el dato del subárbol de nodo y retorna la nueva raíz del subárbol."""
+        # Caso base: el dato no está en este camino.
         if nodo is None:
             return None
         if dato < nodo._dato:
@@ -64,12 +65,15 @@ class ArbolBST(Generic[T]):
         if nodo._dato < dato:
             nodo._derecho = self._eliminar(nodo._derecho, dato)
             return nodo
+        # Encontrado. Caso 1 (hoja) y caso 2 (un hijo): lo reemplaza su hijo.
         if nodo._izquierdo is None:
             self._tamano -= 1
             return nodo._derecho
         if nodo._derecho is None:
             self._tamano -= 1
             return nodo._izquierdo
+        # Caso 3 (dos hijos): toma el sucesor inorden (el menor del subárbol
+        # derecho) y luego elimina ese sucesor de donde estaba.
         sucesor = nodo._derecho
         while sucesor._izquierdo is not None:
             sucesor = sucesor._izquierdo
@@ -83,6 +87,7 @@ class ArbolBST(Generic[T]):
 
     def _altura(self, nodo: Optional[NodoArbol[T]]) -> int:
         """Altura del subárbol de nodo, de forma recursiva."""
+        # Caso base: subárbol vacío.
         if nodo is None:
             return 0
         altura_izquierda = self._altura(nodo._izquierdo)
