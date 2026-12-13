@@ -1,15 +1,15 @@
 from estructuras.cola import Cola
+from estructuras.arbol_bst import ArbolBST
 from estructuras.cola_prioridad import ColaPrioridad
 from estructuras.lista_enlazada import ListaEnlazada
 from estructuras.pila import Pila
+from estructuras.tabla_hash import TablaHash
 from modelo.cliente import Cliente
 from modelo.operacion import Operacion
 from modelo.pedido import EstadoPedido, Pedido
+from servicios.directorio_clientes import DirectorioClientes
 from servicios.gestor_pedidos import GestorPedidos
 from util.recursion import (buscar_recursivo, contar_urgentes, invertir_lista, sumar_valores)
-from estructuras.tabla_hash import TablaHash
-from estructuras.arbol_bst import ArbolBST
-
 
 
 def prueba_insertar_inicio_y_final() -> None:
@@ -196,6 +196,7 @@ def prueba_gestor_pedidos() -> None:
     assert gestor.asignar_siguiente() is None          # ya no hay más
     assert gestor.cancelar_pedido(999) is False        # no existe
 
+
 def prueba_cola_eliminar() -> None:
     """Verifica que eliminar quite el dato sin alterar el orden."""
     cola = Cola()
@@ -226,28 +227,25 @@ def prueba_deshacer() -> None:
     assert gestor.asignar_siguiente() is None
     assert gestor.deshacer() is None                   # pila vacía
 
+
 def prueba_tabla_hash_colisiones() -> None:
-    """Caso 5: 3, 14 y 25 (capacidad 11) quedan en la posición 3 y se encuentran."""
+    """Caso 5: las claves 3, 14 y 25 (capacidad 11) caen en la posición 3."""
     tabla = TablaHash()
     tabla.insertar(3, "a")
     tabla.insertar(14, "b")
     tabla.insertar(25, "c")
-    assert tabla._indice(3) == 3
-    assert tabla._indice(14) == 3
-    assert tabla._indice(25) == 3
+    assert tabla._indice(3) == 3 and tabla._indice(14) == 3 and tabla._indice(25) == 3
     assert len(tabla._tabla[3]) == 3
-    assert tabla.buscar(3) == "a"
-    assert tabla.buscar(14) == "b"
-    assert tabla.buscar(25) == "c"
+    assert tabla.buscar(3) == "a" and tabla.buscar(14) == "b" and tabla.buscar(25) == "c"
     assert tabla.buscar(99) is None
 
 
 def prueba_tabla_hash_redimensiona() -> None:
-    """Caso 6: 12 elementos en capacidad 11 redimensionan y conservan los datos."""
+    """Caso 6: con 12 elementos se redimensiona y se conservan los datos."""
     tabla = TablaHash()
     for n in range(12):
         tabla.insertar(n, n * 10)
-    assert tabla._capacidad == 23
+    assert tabla._capacidad == 23, tabla._capacidad
     assert len(tabla) == 12
     for n in range(12):
         assert tabla.buscar(n) == n * 10
@@ -255,6 +253,10 @@ def prueba_tabla_hash_redimensiona() -> None:
     assert tabla.eliminar(5) is False
     assert tabla.buscar(5) is None
     assert len(tabla) == 11
+    tabla.insertar(0, 999)
+    assert tabla.buscar(0) == 999 and len(tabla) == 11
+    assert str(TablaHash()) == "(Tabla vacía)"
+
 
 def prueba_arbol_basico() -> None:
     """Verifica insertar, buscar, mínimo y máximo."""
@@ -281,7 +283,7 @@ def prueba_arbol_basico() -> None:
     arbol.insertar(80)
     assert len(arbol) == 7
     assert not arbol.esta_vacio()
-    assert arbol.insertar(50) is False              # duplicado
+    assert arbol.insertar(50) is False
     assert arbol.insertar(20) is False
     assert len(arbol) == 7
     assert arbol.minimo() == 20
@@ -306,60 +308,112 @@ def prueba_arbol_un_nodo_y_texto() -> None:
     assert arbol.buscar("x") == "x"
 
 
-def prueba_arbol_altura_y_conteos() -> None:
-    """Verifica altura, contar_nodos y contar_hojas en varios árboles."""
-    vacio = ArbolBST()
-    assert vacio.altura() == 0
-    assert vacio.contar_nodos() == 0
-    assert vacio.contar_hojas() == 0
-    uno = ArbolBST()
-    uno.insertar(5)
-    assert uno.altura() == 1
-    assert uno.contar_nodos() == 1
-    assert uno.contar_hojas() == 1
+def crear_arbol() -> ArbolBST:
+    """Crea el árbol de ejemplo 50, 30, 70, 20, 40, 60, 80."""
     arbol = ArbolBST()
     for n in (50, 30, 70, 20, 40, 60, 80):
         arbol.insertar(n)
-    assert arbol.altura() == 3
-    assert arbol.contar_nodos() == 7
-    assert arbol.contar_hojas() == 4
-    cadena = ArbolBST()                  # árbol degenerado: 1, 2, 3, 4, 5
+    return arbol
+
+
+def prueba_arbol_altura_y_conteos() -> None:
+    """Verifica altura, contar_nodos y contar_hojas."""
+    vacio = ArbolBST()
+    assert vacio.altura() == 0 and vacio.contar_nodos() == 0 and vacio.contar_hojas() == 0
+    uno = ArbolBST()
+    uno.insertar(5)
+    assert uno.altura() == 1 and uno.contar_nodos() == 1 and uno.contar_hojas() == 1
+    arbol = crear_arbol()
+    assert arbol.altura() == 3 and arbol.contar_nodos() == 7 and arbol.contar_hojas() == 4
+    cadena = ArbolBST()
     for n in range(1, 6):
         cadena.insertar(n)
-    assert cadena.altura() == 5
-    assert cadena.contar_hojas() == 1
+    assert cadena.altura() == 5 and cadena.contar_nodos() == 5 and cadena.contar_hojas() == 1
 
 
 def prueba_arbol_eliminar() -> None:
-    """Verifica los tres casos de eliminar (hoja, un hijo, dos hijos)."""
+    """Verifica eliminar: hoja, un hijo, dos hijos y vaciar el árbol."""
     arbol = ArbolBST()
-    assert arbol.eliminar(1) is False                  # árbol vacío
-    for n in (50, 30, 70, 20, 40, 60, 80):
-        arbol.insertar(n)
-    assert arbol.eliminar(99) is False                 # no existe
-    assert arbol.eliminar(20) is True                  # hoja
+    assert arbol.eliminar(1) is False
+    arbol = crear_arbol()
+    assert arbol.eliminar(99) is False and len(arbol) == 7
+    assert arbol.eliminar(20) is True            # hoja
     assert arbol._raiz._izquierdo._izquierdo is None
-    assert len(arbol) == 6
-    assert arbol.eliminar(30) is True                  # un hijo (queda 40)
+    assert len(arbol) == 6 and arbol.buscar(20) is None
+    assert arbol.eliminar(30) is True            # un hijo (queda 40)
     assert arbol._raiz._izquierdo._dato == 40
     assert len(arbol) == 5
-
-    arbol = ArbolBST()
-    for n in (50, 30, 70, 20, 40, 60, 80):
-        arbol.insertar(n)
-    assert arbol.eliminar(50) is True                  # dos hijos: la raíz
-    assert arbol._raiz._dato == 60                     # el sucesor sube
+    arbol = crear_arbol()
+    assert arbol.eliminar(50) is True            # dos hijos (la raíz)
+    assert arbol._raiz._dato == 60
     assert arbol._raiz._derecho._dato == 70
     assert arbol._raiz._derecho._izquierdo is None
     assert arbol._raiz._izquierdo._dato == 30
-    assert len(arbol) == 6
-    assert arbol.buscar(50) is None
-    assert arbol.minimo() == 20
-    assert arbol.maximo() == 80
-    for n in (70, 60, 30, 20, 40, 80):                 # se vacía por completo
+    assert len(arbol) == 6 and arbol.buscar(50) is None
+    assert arbol.contar_nodos() == 6 and arbol.minimo() == 20 and arbol.maximo() == 80
+    assert arbol.eliminar(70) is True            # dos hijos, sucesor 80
+    assert arbol.buscar(80) == 80 and arbol.buscar(70) is None
+    for n in (60, 30, 20, 40, 80):               # vaciar todo
         assert arbol.eliminar(n) is True
-    assert arbol.esta_vacio()
+    assert arbol.esta_vacio() and len(arbol) == 0 and arbol._raiz is None
     assert arbol.altura() == 0
+
+
+def prueba_recorridos_arbol() -> None:
+    """Caso 7 del enunciado y los otros tres recorridos."""
+    arbol = ArbolBST()
+    assert str(arbol.inorden()) == "(Lista vacía)"
+    assert str(arbol.por_niveles()) == "(Lista vacía)"
+    for n in (50, 30, 70, 20, 40, 60, 80):
+        arbol.insertar(n)
+    assert str(arbol.inorden()) == "20 -> 30 -> 40 -> 50 -> 60 -> 70 -> 80"
+    assert str(arbol.preorden()) == "50 -> 30 -> 20 -> 40 -> 70 -> 60 -> 80"
+    assert str(arbol.postorden()) == "20 -> 40 -> 30 -> 60 -> 80 -> 70 -> 50"
+    assert str(arbol.por_niveles()) == "50 -> 30 -> 70 -> 20 -> 40 -> 60 -> 80"
+    assert len(arbol.inorden()) == 7
+
+
+def prueba_arbol_eliminar_raiz_inorden() -> None:
+    """Caso 8: eliminar la raíz 50 y recorrer en inorden."""
+    arbol = ArbolBST()
+    for n in (50, 30, 70, 20, 40, 60, 80):
+        arbol.insertar(n)
+    assert arbol.eliminar(50) is True
+    assert str(arbol.inorden()) == "20 -> 30 -> 40 -> 60 -> 70 -> 80"
+    assert str(arbol.por_niveles()) == "60 -> 30 -> 70 -> 20 -> 40 -> 80"
+
+
+def codigos_de(lista: ListaEnlazada[Cliente]) -> str:
+    """Retorna los códigos de una lista de clientes como texto: '200,300'."""
+    texto = ""
+    actual = lista._cabeza
+    while actual is not None:
+        texto += ("," if texto else "") + str(actual._dato._codigo)
+        actual = actual._siguiente
+    return texto
+
+
+def prueba_directorio_clientes() -> None:
+    """Registro, búsqueda y reportes ordenado y por rango."""
+    directorio = DirectorioClientes()
+    assert len(directorio) == 0
+    assert codigos_de(directorio.reporte_ordenado()) == ""
+    assert codigos_de(directorio.reporte_rango(1, 999)) == ""
+    for codigo in (500, 300, 700, 200, 400, 600, 800):
+        assert directorio.registrar(Cliente(codigo, "N" + str(codigo), "300", "Centro")) is True
+    assert directorio.registrar(Cliente(300, "Repetido", "1", "x")) is False
+    assert len(directorio) == 7
+    assert directorio.buscar(600)._nombre == "N600"
+    assert directorio.buscar(999) is None
+    assert codigos_de(directorio.reporte_ordenado()) == "200,300,400,500,600,700,800"
+    assert codigos_de(directorio.reporte_rango(300, 600)) == "300,400,500,600"
+    assert codigos_de(directorio.reporte_rango(350, 650)) == "400,500,600"
+    assert codigos_de(directorio.reporte_rango(500, 500)) == "500"
+    assert codigos_de(directorio.reporte_rango(0, 100)) == ""
+    assert codigos_de(directorio.reporte_rango(900, 999)) == ""
+    assert codigos_de(directorio.reporte_rango(600, 300)) == ""
+    assert Cliente(1, "a", "b", "c") < Cliente(2, "a", "b", "c")
+    assert Cliente(1, "a", "b", "c") == Cliente(1, "z", "z", "z")
 
 
 if __name__ == "__main__":
@@ -382,4 +436,7 @@ if __name__ == "__main__":
     prueba_arbol_un_nodo_y_texto()
     prueba_arbol_altura_y_conteos()
     prueba_arbol_eliminar()
+    prueba_recorridos_arbol()
+    prueba_arbol_eliminar_raiz_inorden()
+    prueba_directorio_clientes()
     print("Todas las pruebas pasaron")
