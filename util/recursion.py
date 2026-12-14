@@ -4,7 +4,7 @@ from estructuras.nodo import Nodo
 def sumar_valores(nodo: Optional[Nodo[Any]]) -> float:
     # Recursión lineal: después de la llamada aún falta sumar.
     """Suma el valor de todos los pedidos desde este nodo en adelante."""
-    # Caso base: nodo vacío, la suma es 0. 
+    # Caso base: nodo vacío, la suma es 0.
     if nodo is None:
         return 0.0
 
