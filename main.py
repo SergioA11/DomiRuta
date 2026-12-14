@@ -1,9 +1,11 @@
 """Menú principal de DomiRuta."""
 from estructuras.lista_enlazada import ListaEnlazada
 from modelo.cliente import Cliente
+from estructuras.tabla_hash import TablaHash
+from servicios.directorio_clientes import DirectorioClientes
 from servicios.gestor_pedidos import GestorPedidos
 from util.recursion import contar_urgentes, sumar_valores
-from estructuras.tabla_hash import TablaHash
+
 
 def leer_entero(mensaje: str) -> int:
     """Pide un entero y repite hasta que el usuario escriba uno válido."""
@@ -14,13 +16,13 @@ def leer_entero(mensaje: str) -> int:
             print("Debe escribir un número entero.")
 
 
-def buscar_cliente(clientes: TablaHash[Cliente], codigo: int):
+def buscar_cliente(clientes: TablaHash[Cliente], codigo: int) -> Cliente | None:
     """Retorna el cliente con ese código o None si no existe."""
     return clientes.buscar(codigo)
 
 
-def registrar_cliente(clientes: TablaHash[Cliente]) -> None:
-    """Registra un cliente nuevo si el código no está repetido."""
+def registrar_cliente(clientes: TablaHash[Cliente], directorio: DirectorioClientes) -> None:
+    """Registra un cliente nuevo (tabla hash y árbol) si el código no está repetido."""
     codigo = leer_entero("Código: ")
     if buscar_cliente(clientes, codigo) is not None:
         print("Ya existe un cliente con ese código.")
@@ -28,7 +30,9 @@ def registrar_cliente(clientes: TablaHash[Cliente]) -> None:
     nombre = input("Nombre: ")
     telefono = input("Teléfono: ")
     barrio = input("Barrio: ")
-    clientes.insertar(codigo, Cliente(codigo, nombre, telefono, barrio))
+    cliente = Cliente(codigo, nombre, telefono, barrio)
+    clientes.insertar(codigo, cliente)
+    directorio.registrar(cliente)
     print("Cliente registrado.")
 
 
@@ -84,6 +88,32 @@ def mostrar_historial(clientes: TablaHash[Cliente]) -> None:
     print(f"Total de pedidos: ${sumar_valores(cabeza)}")
     print(f"Pedidos urgentes: {contar_urgentes(cabeza)}")
 
+
+def mostrar_lista_clientes(lista: ListaEnlazada[Cliente]) -> None:
+    """Imprime un cliente por línea."""
+    if lista.esta_vacia():
+        print("(Sin clientes)")
+        return
+    actual = lista._cabeza
+    while actual is not None:
+        print(actual._dato)
+        actual = actual._siguiente
+
+
+def reporte_ordenado(directorio: DirectorioClientes) -> None:
+    """Muestra los clientes ordenados por código."""
+    print("--- Clientes ordenados ---")
+    mostrar_lista_clientes(directorio.reporte_ordenado())
+
+
+def reporte_rango(directorio: DirectorioClientes) -> None:
+    """Muestra los clientes con código dentro de un rango."""
+    desde = leer_entero("Código desde: ")
+    hasta = leer_entero("Código hasta: ")
+    print(f"--- Clientes con código entre {desde} y {hasta} ---")
+    mostrar_lista_clientes(directorio.reporte_rango(desde, hasta))
+
+
 def deshacer(gestor: GestorPedidos) -> None:
     """Revierte la última operación del gestor."""
     operacion = gestor.deshacer()
@@ -92,9 +122,11 @@ def deshacer(gestor: GestorPedidos) -> None:
     else:
         print(f"Se deshizo: {operacion}")
 
+
 def main() -> None:
     """Ejecuta el menú principal."""
     clientes: TablaHash[Cliente] = TablaHash()
+    directorio = DirectorioClientes()
     gestor = GestorPedidos()
     opcion = -1
     while opcion != 0:
@@ -107,10 +139,12 @@ def main() -> None:
         print("6. Ver cola de espera")
         print("7. Ver historial y total de un cliente")
         print("8. Deshacer última operación")
+        print("9. Reporte: clientes ordenados")
+        print("10. Reporte: clientes en un rango de códigos")
         print("0. Salir")
         opcion = leer_entero("Opción: ")
         if opcion == 1:
-            registrar_cliente(clientes)
+            registrar_cliente(clientes, directorio)
         elif opcion == 2:
             mostrar_cliente(clientes)
         elif opcion == 3:
@@ -125,6 +159,10 @@ def main() -> None:
             mostrar_historial(clientes)
         elif opcion == 8:
             deshacer(gestor)
+        elif opcion == 9:
+            reporte_ordenado(directorio)
+        elif opcion == 10:
+            reporte_rango(directorio)
         elif opcion != 0:
             print("Opción inválida.")
 
