@@ -53,3 +53,21 @@ capacidad 25717 y factor de carga 0.389.
 - La ventaja de la tabla se reduce si hay muchas colisiones.
 - A cambio, la tabla no guarda los datos ordenados; por eso en la
   Fase 3 se usa un árbol para los reportes ordenados.
+## 4. ColaPrioridad
+Dos colas internas (urgentes y normales): encolar y desencolar en O(1) y orden de
+llegada dentro de cada prioridad. Una lista ordenada costaría O(n) por inserción.
+
+## 5. Árbol BST de clientes
+- Los clientes se guardan en un `ArbolBST` ordenado por código (`__lt__` y `__eq__`).
+- **Reporte ordenado:** recorrido inorden, O(n).
+- **Reporte por rango:** inorden con poda; no baja por las ramas que no pueden tener
+  códigos del rango. En una prueba de 1023 nodos y 11 clientes en el rango, hizo
+  73 comparaciones en vez de recorrer todo.
+- **Hash vs árbol:** la tabla busca en O(1) promedio pero sin orden; el árbol da el
+  orden gratis y busca en O(log n) si está equilibrado. Se usan las dos.
+
+## 6. Límite de recursión en el árbol
+Con códigos en orden ascendente el BST se vuelve una cadena y `insertar` (recursivo)
+falla con `RecursionError`. Medido en Python 3.14.6 (límite 1000): falló al insertar
+el código 999. Con códigos desordenados la altura es cercana a log n y no ocurre.
+Se solucionaría con un árbol balanceado (AVL) o con inserción iterativa.
